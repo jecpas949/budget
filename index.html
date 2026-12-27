@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon budget</title>
 <meta name="description" content="Combien je peux dépenser aujourd'hui.">
-<meta name="theme-color" content="#3b1d6e">
+<meta name="theme-color" content="#2b1a55">
 <!-- Fond jusque derrière l'heure ; iOS lit ce réglage seulement à l'ajout de l'icône. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,11 +15,12 @@
 <style>
   :root {
     color-scheme: dark;
-    --fond: #14171c; --carte: #20252d; --bord: #6f7a8a; --texte: #f3f5f7; --doux: #b3bcc8;
+    --fond: #2b1a55; --carte: #20252d; --bord: #6f7a8a; --texte: #f3f5f7; --doux: #b3bcc8;
     --vert: #4ade80; --jaune: #facc15; --rouge: #ff7b72;
   }
   * { box-sizing: border-box; }
-  html { min-height: 100%; background: #0f4c5c linear-gradient(160deg, #3b1d6e, #14171c 55%, #0f4c5c) no-repeat; }
+  /* Couleur unie, la même que theme-color et le manifeste : sinon iOS montre des bandes en haut et en bas. */
+  html { background: var(--fond); }
   body {
     margin: 0 auto; max-width: 30rem; color: var(--texte);
     font: 1.125rem/1.4 system-ui, sans-serif;
