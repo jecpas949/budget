@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon budget</title>
+<meta name="description" content="Combien je peux dépenser aujourd'hui.">
+<meta name="theme-color" content="#14171c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --fond: #14171c; --carte: #20252d; --bord: #6f7a8a; --texte: #f3f5f7; --doux: #b3bcc8;
+    --vert: #4ade80; --jaune: #facc15; --rouge: #ff7b72;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 30rem; background: var(--fond); color: var(--texte);
+    font: 1.125rem/1.4 system-ui, sans-serif;
+    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 1.125rem; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  .jour { text-align: center; padding: 1.25rem 0 1.75rem; }
+  /* --n = nombre de caractères : le chiffre tient toujours sur une ligne */
+  #reste {
+    font-size: min(6.5rem, calc(145vw / var(--n, 7))); font-weight: 800; line-height: 1.15;
+    letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .vert { color: var(--vert); } .jaune { color: var(--jaune); } .rouge { color: var(--rouge); }
+  .doux { color: var(--doux); }
+  .semaine { margin-top: .9rem; font-size: 1.25rem; text-wrap: balance; }
+  form { display: grid; gap: .75rem; }
+  label { display: grid; gap: .3rem; color: var(--doux); }
+  input, select, button { font: inherit; min-height: 3.5rem; border-radius: .75rem; width: 100%; }
+  input, select { background: var(--carte); color: var(--texte); border: 1px solid var(--bord); padding: 0 1rem; }
+  #montant { font-size: 1.6rem; font-weight: 700; }
+  button { border: 0; font-weight: 700; background: var(--texte); color: var(--fond); cursor: pointer; }
+  button:active { opacity: .75; }
+  :focus-visible { outline: 3px solid #8ab4ff; outline-offset: 2px; }
+  .sous { display: grid; gap: .75rem; margin-left: .5rem; padding-left: 1rem; border-left: 2px solid var(--bord); }
+  #persos { display: grid; gap: .75rem; }
+  #persos:empty { display: none; }
+  .perso { display: flex; align-items: center; gap: .5rem; }
+  .perso .nom { flex: 1; min-width: 0; }
+  .perso .cout { width: 7rem; flex: none; }
+  .second { background: var(--carte); color: var(--texte); border: 1px solid var(--bord); }
+  .erreur { color: var(--rouge); }
+  .erreur:empty { display: none; }
+  section, details { margin-top: 2rem; }
+  #form-paye { margin-top: .75rem; }
+  ul { list-style: none; margin: .5rem 0 0; padding: 0; }
+  li { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid #343b46; }
+  .quoi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .combien { font-weight: 700; white-space: nowrap; }
+  .supprimer { width: 3.25rem; min-height: 3.25rem; flex: none; background: var(--carte); color: var(--texte); font-size: 1.25rem; }
+  summary { min-height: 3.5rem; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+  summary::after { content: "+"; margin-left: auto; font-size: 1.5rem; }
+  details[open] summary::after { content: "−"; }
+</style>
+</head>
+<body>
+<main>
+  <div class="jour" aria-live="polite">
+    <h1 id="titre">Aujourd'hui, je peux dépenser</h1>
+    <p id="reste"></p>
+    <p id="detail" class="doux"></p>
+    <p id="semaine" class="semaine"></p>
+    <p id="garde" class="doux"></p>
+  </div>
+
+  <form id="ajout" autocomplete="off" novalidate>
+    <label>Montant
+      <input id="montant" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-ajout">
+    </label>
+    <p id="erreur-ajout" class="erreur" role="alert"></p>
+    <button>Ajouter la dépense</button>
+  </form>
+
+  <ul id="liste" aria-label="Dépenses de la semaine"></ul>
+
+  <section>
+    <label>Jour de paye
+      <select id="jour-paye">
+        <option value="0">Dimanche</option><option value="1">Lundi</option><option value="2">Mardi</option>
+        <option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option>
+        <option value="6">Samedi</option>
+      </select>
+    </label>
+    <form id="form-paye" autocomplete="off" novalidate>
+      <label>Montant de la paye
+        <input id="budget" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paye">
+      </label>
+      <p id="erreur-paye" class="erreur" role="alert"></p>
+      <button>Enregistrer</button>
+    </form>
+  </section>
+
+  <details id="paiements">
+    <summary>Paiements</summary>
+    <form id="form-paiements" autocomplete="off" novalidate>
+      <p class="doux">Montants par mois. Laisse vide ce que tu ne paies pas. Ce que tu mets ici est déjà compté : ne l'ajoute pas dans tes dépenses.</p>
+      <label>Loyer <input name="loyer" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+      <div class="sous">
+        <label>Internet, si pas compris <input name="internet" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+        <label>Hydro, si pas compris <input name="hydro" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+      </div>
+      <label>Épicerie par mois <input name="epicerie" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+      <label>Téléphone <input name="telephone" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+      <label>Gaz par mois <input name="gaz" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+      <label>Abonnements <input name="abonnements" inputmode="decimal" placeholder="0,00" aria-describedby="erreur-paiements"></label>
+      <div id="persos"></div>
+      <button type="button" id="ajouter-perso" class="second">+ Ajouter un paiement</button>
+      <p id="erreur-paiements" class="erreur" role="alert"></p>
+      <button>Enregistrer</button>
+    </form>
+  </details>
+</main>
+
+<script src="calc.js"></script>
+<script>
+const CLE = 'budget-quotidien';
+const $ = (id) => document.getElementById(id);
+const argent = (cents) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' }).format(cents / 100);
+const ERREUR_MONTANT = 'Entre un montant plus grand que zéro, par exemple 12,50.';
+const ERREUR_SAUVEGARDE = "Le téléphone n'a pas pu sauvegarder. Rien n'a été changé.";
+
+function charger() {
+  const defaut = { budget: 0, jourPaye: 4, depenses: [] };
+  const brut = localStorage.getItem(CLE);
+  try {
+    return { ...defaut, ...JSON.parse(brut) };
+  } catch {
+    localStorage.setItem(CLE + '-illisible', brut); // garde une copie avant tout écrasement
+    return defaut;
+  }
+}
+
+// Applique le changement seulement si la sauvegarde a réussi.
+function sauvegarder(changement) {
+  const nouveau = { ...charger(), ...changement };
+  try {
+    localStorage.setItem(CLE, JSON.stringify(nouveau));
+  } catch {
+    return false;
+  }
+  afficher();
+  return true;
+}
+
+function afficher() {
+  const donnees = charger();
+  const r = calculer(donnees, new Date());
+  $('jour-paye').value = donnees.jourPaye;
+  const texte = argent(r.resteJour);
+  $('titre').textContent = r.resteJour < 0 ? "Aujourd'hui, j'ai dépassé mon montant" : "Aujourd'hui, je peux dépenser";
+  $('reste').textContent = texte;
+  $('reste').className = r.couleur;
+  $('reste').style.setProperty('--n', Math.max(7, texte.length));
+  $('detail').textContent = `Montant du jour : ${argent(r.montantDuJour)}`;
+  const jours = r.joursRestants === 1 ? 'dernier jour avant la paye' : `${r.joursRestants}\u00a0jours avant la paye`;
+  $('semaine').textContent = `Reste ${argent(r.resteSemaine)} pour la semaine, ${jours}`;
+  $('garde').textContent = r.garde ? `${argent(r.garde)} gardés cette semaine pour mes paiements (${argent(r.paiementsMois)} par mois)` : '';
+
+  $('liste').replaceChildren(...r.semaine.reverse().map((d) => {
+    const li = document.createElement('li');
+    const quoi = document.createElement('span');
+    const combien = document.createElement('span');
+    const bouton = document.createElement('button');
+    quoi.className = 'quoi';
+    quoi.textContent = new Date(d.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    combien.className = 'combien';
+    combien.textContent = argent(d.cents);
+    bouton.className = 'supprimer';
+    bouton.textContent = '✕';
+    bouton.setAttribute('aria-label', `Supprimer ${argent(d.cents)}, ${quoi.textContent}`);
+    bouton.onclick = () => {
+      if (!confirm(`Supprimer la dépense de ${argent(d.cents)} ?`)) return;
+      if (!sauvegarder({ depenses: charger().depenses.filter((x) => x.id !== d.id) })) alert(ERREUR_SAUVEGARDE);
+    };
+    li.append(quoi, combien, bouton);
+    return li;
+  }));
+}
+
+$('ajout').onsubmit = (e) => {
+  e.preventDefault();
+  const cents = lireMontant($('montant').value);
+  if (!cents) {
+    $('erreur-ajout').textContent = ERREUR_MONTANT;
+    $('montant').focus();
+    return;
+  }
+  const depense = {
+    id: Date.now() + '-' + Math.random(),
+    date: cleDate(new Date()),
+    cents,
+  };
+  if (!sauvegarder({ depenses: [...charger().depenses, depense] })) {
+    $('erreur-ajout').textContent = ERREUR_SAUVEGARDE;
+    return;
+  }
+  $('erreur-ajout').textContent = '';
+  e.target.reset();
+  document.activeElement.blur(); // ferme le clavier
+  scrollTo({ top: 0 });
+};
+
+const champ = (cents) => (cents ? (cents / 100).toFixed(2).replace('.', ',') : '');
+const champsPaiements = document.querySelectorAll('#form-paiements input');
+
+function lignePerso({ nom, cents } = {}) {
+  const ligne = document.createElement('div');
+  ligne.className = 'perso';
+  ligne.innerHTML = `<input class="nom" maxlength="40" placeholder="Nom" aria-label="Nom du paiement">
+    <input class="cout" inputmode="decimal" placeholder="0,00" aria-label="Montant par mois" aria-describedby="erreur-paiements">
+    <button type="button" class="supprimer" aria-label="Enlever ce paiement">✕</button>`;
+  ligne.querySelector('.nom').value = nom || '';
+  ligne.querySelector('.cout').value = champ(cents);
+  ligne.querySelector('button').onclick = () => ligne.remove();
+  return ligne;
+}
+
+$('ajouter-perso').onclick = () => {
+  $('persos').append(lignePerso());
+  $('persos').lastChild.querySelector('.nom').focus();
+};
+
+$('paiements').ontoggle = () => {
+  const { paiements = {}, persos = [] } = charger();
+  for (const c of champsPaiements) c.value = champ(paiements[c.name]);
+  $('persos').replaceChildren(...persos.map(lignePerso));
+  $('erreur-paiements').textContent = '';
+};
+
+$('form-paiements').onsubmit = (e) => {
+  e.preventDefault();
+  const paiements = {};
+  for (const c of champsPaiements) {
+    // Vide ou zéro : ce paiement ne compte pas.
+    paiements[c.name] = /[^0,.\s$]/.test(c.value) ? lireMontant(c.value) : 0;
+    if (paiements[c.name] === null) {
+      $('erreur-paiements').textContent = 'Vérifie ce montant, ou laisse-le vide.';
+      c.focus();
+      return;
+    }
+  }
+  const persos = [];
+  for (const ligne of $('persos').children) {
+    const nom = ligne.querySelector('.nom').value.trim();
+    const cout = ligne.querySelector('.cout');
+    if (!nom && !cout.value.trim()) continue;
+    const cents = lireMontant(cout.value);
+    if (!cents) {
+      $('erreur-paiements').textContent = 'Entre un montant pour ce paiement, ou enlève-le avec le ✕.';
+      cout.focus();
+      return;
+    }
+    persos.push({ nom: nom || 'Paiement', cents });
+  }
+  if (!sauvegarder({ paiements, persos })) {
+    $('erreur-paiements').textContent = ERREUR_SAUVEGARDE;
+    return;
+  }
+  $('paiements').open = false;
+  scrollTo({ top: 0 });
+};
+
+$('jour-paye').onchange = (e) => {
+  if (sauvegarder({ jourPaye: Number(e.target.value) })) return;
+  alert(ERREUR_SAUVEGARDE);
+  afficher();
+};
+
+$('budget').value = champ(charger().budget);
+
+$('form-paye').onsubmit = (e) => {
+  e.preventDefault();
+  const budget = lireMontant($('budget').value);
+  if (!budget) {
+    $('erreur-paye').textContent = ERREUR_MONTANT;
+    $('budget').focus();
+    return;
+  }
+  if (!sauvegarder({ budget })) {
+    $('erreur-paye').textContent = ERREUR_SAUVEGARDE;
+    return;
+  }
+  $('erreur-paye').textContent = '';
+  $('budget').value = champ(budget);
+  document.activeElement.blur(); // ferme le clavier
+  scrollTo({ top: 0 });
+};
+
+// Nouveau jour : le chiffre se met à jour même si l'app est restée ouverte.
+let jourAffiche = cleDate(new Date());
+setInterval(() => {
+  if (cleDate(new Date()) === jourAffiche) return;
+  jourAffiche = cleDate(new Date());
+  afficher();
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) afficher(); });
+
+afficher();
+navigator.storage?.persist?.(); // demande au téléphone de ne pas effacer les données
+navigator.serviceWorker?.register('sw.js');
+</script>
+</body>
+</html>
