@@ -6,6 +6,9 @@
 <title>Mon budget</title>
 <meta name="description" content="Combien je peux dépenser aujourd'hui.">
 <meta name="theme-color" content="#3b1d6e">
+<!-- Fond jusque derrière l'heure ; iOS lit ce réglage seulement à l'ajout de l'icône. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -16,7 +19,7 @@
     --vert: #4ade80; --jaune: #facc15; --rouge: #ff7b72;
   }
   * { box-sizing: border-box; }
-  html { min-height: 100%; background: linear-gradient(160deg, #3b1d6e, #14171c 55%, #0f4c5c); }
+  html { min-height: 100%; background: #0f4c5c linear-gradient(160deg, #3b1d6e, #14171c 55%, #0f4c5c) no-repeat; }
   body {
     margin: 0 auto; max-width: 30rem; color: var(--texte);
     font: 1.125rem/1.4 system-ui, sans-serif;
