@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon budget</title>
 <meta name="description" content="Combien je peux dépenser aujourd'hui.">
-<meta name="theme-color" content="#14171c">
+<meta name="theme-color" content="#3b1d6e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -16,8 +16,9 @@
     --vert: #4ade80; --jaune: #facc15; --rouge: #ff7b72;
   }
   * { box-sizing: border-box; }
+  html { min-height: 100%; background: linear-gradient(160deg, #3b1d6e, #14171c 55%, #0f4c5c); }
   body {
-    margin: 0 auto; max-width: 30rem; background: var(--fond); color: var(--texte);
+    margin: 0 auto; max-width: 30rem; color: var(--texte);
     font: 1.125rem/1.4 system-ui, sans-serif;
     padding: calc(1rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom));
   }
